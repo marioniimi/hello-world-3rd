@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ESOL Chunk Practice</title>
+<style>
+  body{font-family:sans-serif;max-width:600px;margin:auto;padding:2rem;}
+  #cue{font-size:3rem;margin:1rem 0;animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.2)}100%{transform:scale(1)}}
+  button{margin:0.5rem;padding:0.5rem 1rem;}
+  #feedback{margin-top:1rem;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<div class="lesson">
+  <h2>Practice functional chunks</h2>
+  <div id="cue">🤔</div>
+  <button id="play">▶️ Play prompt</button>
+  <button id="record">🎤 Record answer</button>
+  <div id="feedback"></div>
+</div>
+
+<script>
+const prompts = [
+  "I want to ...",
+  "I need to ...",
+  "I don't know how to ...",
+  "I'm glad that ...",
+  "Would you please ...?"
+];
+const synth = window.speechSynthesis;
+function speak(t){const u=new SpeechSynthesisUtterance(t);u.lang='en-US';synth.speak(u);}
+
+document.getElementById('play').onclick=()=>{const c=prompts[Math.floor(Math.random()*prompts.length)];
+  document.getElementById('cue').textContent=c;
+  speak(c);
+};
+
+const Recog = window.SpeechRecognition||window.webkitSpeechRecognition;
+const recog = new Recog();recog.lang='en-US';recog.interimResults=false;recog.maxAlternatives=1;
+
+document.getElementById('record').onclick=()=>{recog.start();document.getElementById('feedback').textContent='Listening…';};
+
+recog.onresult=e=>{const t=e.results[0][0].transcript;checkAnswer(t);};
+recog.onerror=e=>{document.getElementById('feedback').textContent='Error: '+e.error;};
+
+function checkAnswer(speech){
+  const target=document.getElementById('cue').textContent.toLowerCase();
+  const ok=speech.toLowerCase().startsWith(target);
+  document.getElementById('feedback').textContent=
+    ok?'✅ Good job!':'❌ You said: "'+speech+'". Try starting with "'+target+'".';
+}
+</script>
+
+</body>
+</html>

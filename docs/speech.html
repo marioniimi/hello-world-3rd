@@ -1,27 +1,96 @@
-function normalize(text) {
-  return text
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ESOL Chunk Practice</title>
+<style>
+  body{font-family:sans-serif;max-width:600px;margin:auto;padding:2rem;}
+  #cue{font-size:3rem;margin:1rem 0;animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.2)}100%{transform:scale(1)}}
+  button{margin:0.5rem;padding:0.5rem 1rem;}
+  #feedback{margin-top:1rem;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<div class="lesson">
+  <h2>Practice functional chunks</h2>
+  <div id="cue">🤔</div>
+  <button id="play">▶️ Play prompt</button>
+  <button id="record">🎤 Record answer</button>
+  <div id="feedback"></div>
+</div>
+
+<script>
+// --- 1. Chunk list -------------------------------------------------
+const prompts = [
+  "I want to ...",
+  "I need to ...",
+  "I don't know how to ...",
+  "I'm glad that ...",
+  "Would you please ...?"
+];
+
+// --- 2. Speech synthesis (play cue) -------------------------------
+const synth = window.speechSynthesis;
+function speak(text){
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  synth.speak(u);
+}
+
+// Play a random prompt
+document.getElementById('play').onclick = () => {
+  const cue = prompts[Math.floor(Math.random()*prompts.length)];
+  document.getElementById('cue').textContent = cue;
+  speak(cue);
+};
+
+// --- 3. Speech recognition (capture answer) ----------------------
+const Recog = window.SpeechRecognition || window.webkitSpeechRecognition;
+const recog = new Recog();
+recog.lang = "en-US";
+recog.interimResults = false;
+recog.maxAlternatives = 1;
+
+document.getElementById('record').onclick = () => {
+  recog.start();
+  document.getElementById('feedback').textContent = "Listening…";
+};
+
+recog.onresult = e => {
+  const spoken = e.results[0][0].transcript;
+  checkAnswer(spoken);
+};
+
+recog.onerror = e => {
+  document.getElementById('feedback').textContent = "Error: " + e.error;
+};
+
+// --- 4. Helper: normalize text ------------------------------------
+function normalize(txt){
+  return txt
     .toLowerCase()
-    .replace(/[.,!?;:]/g, '')   // remove punctuation
-    .replace(/\s+/g, ' ')       // collapse whitespace
+    .replace(/[.,!?;:]/g,'')   // drop punctuation
+    .replace(/\s+/g,' ')      // collapse whitespace
     .trim();
 }
 
-function checkAnswer(speech) {
-  // the cue shown on the page (e.g., "would you please ...")
+// --- 5. Check answer (more forgiving) ----------------------------
+function checkAnswer(speech){
   const rawTarget = document.getElementById('cue').textContent;
+  // remove visual ellipsis (…) used only for display
+  const target = normalize(rawTarget.replace(/\.\.\.$/, ''));
+  const answer = normalize(speech);
 
-  // 1️⃣ remove the visual ellipsis and extra whitespace
-  const cleanedTarget = normalize(rawTarget.replace(/\.\.\.$/, ''));
-
-  // 2️⃣ normalize the student's spoken answer
-  const cleanedSpeech = normalize(speech);
-
-  // 3️⃣ does the speech start with the target phrase?
-  const ok = cleanedSpeech.startsWith(cleanedTarget);
-
+  const ok = answer.startsWith(target);
   const feedback = ok
-    ? '✅ Good job! You used the chunk correctly.'
-    : `❌ You said: "${speech}". Try starting with “${cleanedTarget} …”.`;
+    ? "✅ Good job! You used the chunk correctly."
+    : `❌ You said: "${speech}". Try starting with “${target} …”.`;
 
   document.getElementById('feedback').textContent = feedback;
 }
+</script>
+
+</body>
+</html>
